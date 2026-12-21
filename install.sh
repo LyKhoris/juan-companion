@@ -1,7 +1,7 @@
 #!/bin/sh
 # Install juan-bridge on a Linux + Hyprland computer.
 # Usage (local bundle):   ./install.sh [name]
-# Usage (hosted one-liner): curl -fsSL <base>/install.sh | JUAN_BRIDGE_BASE=<base> sh -s -- [name]
+# Usage (hosted one-liner): curl -fsSL https://raw.githubusercontent.com/LyKhoris/juan-companion/main/install.sh | sh -s -- [name]
 set -eu
 
 NAME="${1:-$(hostname -s 2>/dev/null || hostname)}"
@@ -29,8 +29,9 @@ for candidate in \
 done
 
 TMPDIR_FETCH=""
-if [ -z "$BIN" ] && [ -n "${JUAN_BRIDGE_BASE:-}" ]; then
-  URL="${JUAN_BRIDGE_BASE%/}/juan-bridge-linux-$ARCH"
+if [ -z "$BIN" ]; then
+  BASE="${JUAN_BRIDGE_BASE:-https://raw.githubusercontent.com/LyKhoris/juan-companion/main}"
+  URL="${BASE%/}/juan-bridge-linux-$ARCH"
   echo "Fetching $URL ..."
   TMPDIR_FETCH=$(mktemp -d)
   BIN="$TMPDIR_FETCH/juan-bridge"

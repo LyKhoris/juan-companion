@@ -6,9 +6,7 @@ with approval on this computer. For Linux + Hyprland (Lucid-aware).
 ## Install
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/LyKhoris/juan-companion/main/install.sh \
-  | JUAN_BRIDGE_BASE=https://raw.githubusercontent.com/LyKhoris/juan-companion/main \
-    sh -s -- <your-pc-name>
+curl -fsSL https://raw.githubusercontent.com/LyKhoris/juan-companion/main/install.sh | sh -s -- <your-pc-name>
 ```
 
 The installer copies `juan-bridge` to `~/.local/bin/`, creates its config,
@@ -27,5 +25,4 @@ Juan.
 - `juan-bridge arm 15m`, `juan-bridge disarm`, `juan-bridge status`,
   `juan-bridge ui`.
 
-Binaries and `SHA256SUMS` are in this repository. Source lives in the private
-household repository.
+Binaries and `SHA256SUMS` are in this repository.
