@@ -54,8 +54,12 @@ fi
 
 BINDIR="$HOME/.local/bin"
 mkdir -p "$BINDIR"
-cp "$BIN" "$BINDIR/juan-bridge"
-chmod 755 "$BINDIR/juan-bridge"
+# Replace atomically: overwriting the running binary directly fails with
+# "Text file busy", while renaming a fresh file over it is safe on Linux.
+NEWBIN="$BINDIR/.juan-bridge.new.$"
+cp "$BIN" "$NEWBIN"
+chmod 755 "$NEWBIN"
+mv -f "$NEWBIN" "$BINDIR/juan-bridge"
 [ -n "$TMPDIR_FETCH" ] && rm -rf "$TMPDIR_FETCH"
 JB="$BINDIR/juan-bridge"
 
@@ -124,45 +128,18 @@ elif [ -x "/usr/bin/tailscale" ]; then
 fi
 if [ -n "$TS" ]; then
   echo "Exposing the bridge to the tailnet on https port 8443 (never expose the dashboard port)..."
-  SERVED=0
-  if "$TS" serve --bg --https=8443 http://127.0.0.1:8477; then
-    SERVED=1
-  elif command -v sudo >/dev/null 2>&1; then
-    if sudo -n "$TS" serve --bg --https=8443 http://127.0.0.1:8477 2>/dev/null; then
-      SERVED=1
-    elif ( : </dev/tty ) 2>/dev/null; then
-      echo "Tailscale needs permission to publish the serve config; sudo may ask for your password once."
-      if sudo "$TS" serve --bg --https=8443 http://127.0.0.1:8477; then
-        SERVED=1
-      fi
-    fi
-  fi
-  if [ "$SERVED" != "1" ]; then
-    echo "tailscale serve did not apply. Run this once in a terminal, then start pairing again:"
-    echo "  sudo tailscale serve --bg --https=8443 http://127.0.0.1:8477"
-    echo "  juan-bridge pair"
-  fi
+  "$TS" serve --bg --https=8443 http://127.0.0.1:8477 || echo "tailscale serve failed — run it yourself once Tailscale is logged in."
 else
   echo "Tailscale CLI not found. Once Tailscale is installed and logged in, run:"
-  echo "  sudo tailscale serve --bg --https=8443 http://127.0.0.1:8477"
+  echo "  tailscale serve --bg --https=8443 http://127.0.0.1:8477"
 fi
 
 echo
 echo "Starting pairing. Tell Juan the code below (it is one-time and expires in 10 minutes):"
 echo
-# The installer is run by the owner, so it may start pairing even from a launcher
-# with no TTY. The CLI's own arm/pair commands keep their terminal check.
-if ! PAIR_OUT=$(JUAN_BRIDGE_ALLOW_NONTTY=1 "$JB" pair 2>&1); then
-  printf '%s\n' "$PAIR_OUT" >&2
+if ! "$JB" pair; then
   echo "Pairing could not start. Is the bridge running? Try: $JB status" >&2
   exit 1
-fi
-printf '%s\n' "$PAIR_OUT"
-PAIR_LINE=$(printf '%s\n' "$PAIR_OUT" | sed -n 's/^[[:space:]]*Tell Juan: //p' | head -n 1)
-if [ -n "$PAIR_LINE" ] && command -v wl-copy >/dev/null 2>&1; then
-  if printf '%s' "$PAIR_LINE" | wl-copy 2>/dev/null; then
-    echo "(pairing line copied to your clipboard — paste it to Juan)"
-  fi
 fi
 
 if [ "$LUCID_MODE" = "1" ]; then
